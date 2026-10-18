@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GradleMigrationSettings" migrationVersion="1" />
+  <component name="GradleSettings">
+    <option name="linkedExternalProjectsSettings">
+      <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/../iridium-conventions" name="iridium-conventions">
+                <projects>
+                  <project path="$PROJECT_DIR$/../iridium-conventions" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/../iridium-framework" name="iridium">
+                <projects>
+                  <project path="$PROJECT_DIR$/../iridium-framework" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-codegen" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-config" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-core" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-log" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-web" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/../iridium-framework/buildSrc" name="buildSrc">
+                <projects>
+                  <project path="$PROJECT_DIR$/../iridium-framework/buildSrc" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/../iridium-gradle" name="iridium-gradle">
+                <projects>
+                  <project path="$PROJECT_DIR$/../iridium-gradle" />
+                  <project path="$PROJECT_DIR$/../iridium-gradle/iridium" />
+                  <project path="$PROJECT_DIR$/../iridium-gradle/iridium-bom" />
+                  <project path="$PROJECT_DIR$/../iridium-gradle/iridium-gradle-plugin" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
+        <option name="gradleJvm" value="#JAVA_HOME" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$/../iridium-conventions" />
+            <option value="$PROJECT_DIR$/../iridium-framework" />
+            <option value="$PROJECT_DIR$/../iridium-framework/buildSrc" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-codegen" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-config" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-core" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-log" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-web" />
+            <option value="$PROJECT_DIR$/../iridium-gradle" />
+            <option value="$PROJECT_DIR$/../iridium-gradle/iridium" />
+            <option value="$PROJECT_DIR$/../iridium-gradle/iridium-bom" />
+            <option value="$PROJECT_DIR$/../iridium-gradle/iridium-gradle-plugin" />
+            <option value="$PROJECT_DIR$" />
+          </set>
+        </option>
+      </GradleProjectSettings>
+    </option>
+  </component>
+</project>

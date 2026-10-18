@@ -1,0 +1,12 @@
+[versions]
+iridium-gradle = "0.0.1"
+slf4j = "2.0.16"
+undertow = "2.4.3.Final"
+
+[libraries]
+slf4j-jul = { module = "org.slf4j:jul-to-slf4j", version.ref = "slf4j" }
+undertow-core = { module = "io.undertow:undertow-core", version.ref = "undertow" }
+
+[plugins]
+iridium-component = { id = "iridium.component", version.ref = "iridium-gradle" }
+iridium-test = { id = "iridium.test" }
