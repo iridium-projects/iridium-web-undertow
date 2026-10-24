@@ -1,0 +1,48 @@
+when:
+  - event: manual
+    evaluate: 'RELEASE_KIND == "dev"'
+
+steps:
+  - name: build
+    image: gradle:9.3.1-jdk25
+    commands:
+      - 'VERSION="$${RELEASE_VERSION:-0.0.1-SNAPSHOT}"; case "$${VERSION}" in *-SNAPSHOT) ;; *) VERSION="$${VERSION}-SNAPSHOT";; esac'
+      - ./gradlew --no-daemon assemble -PreleaseVersion="$${VERSION}"
+
+  - name: test
+    image: gradle:9.3.1-jdk25
+    when:
+      - evaluate: 'SKIP_TESTS != "true"'
+    commands:
+      - 'VERSION="$${RELEASE_VERSION:-0.0.1-SNAPSHOT}"; case "$${VERSION}" in *-SNAPSHOT) ;; *) VERSION="$${VERSION}-SNAPSHOT";; esac'
+      - ./gradlew --no-daemon test jacocoTestReport -PreleaseVersion="$${VERSION}"
+
+  - name: sonar
+    image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
+    when:
+      - evaluate: 'SKIP_SONAR != "true"'
+    environment:
+      SONAR_TOKEN:
+        from_secret: sonar_token
+      SONAR_HOST_URL: https://sonarqube.int.yyuh.de
+    commands:
+      - 'VERSION="$${RELEASE_VERSION:-0.0.1-SNAPSHOT}"'
+      - sonar-scanner -Dsonar.projectVersion="$${VERSION}"
+
+  - name: vuln
+    image: aquasec/trivy:0.76.1
+    when:
+      - evaluate: 'SKIP_VULN != "true"'
+    commands:
+      - trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs .git --skip-dirs .gradle --skip-dirs node_modules .
+
+  - name: publish
+    image: gradle:9.3.1-jdk25
+    environment:
+      ORG_GRADLE_PROJECT_nexusUsername:
+        from_secret: nexus_username
+      ORG_GRADLE_PROJECT_nexusPassword:
+        from_secret: nexus_password
+    commands:
+      - 'VERSION="$${RELEASE_VERSION:-0.0.1-SNAPSHOT}"; case "$${VERSION}" in *-SNAPSHOT) ;; *) VERSION="$${VERSION}-SNAPSHOT";; esac'
+      - ./gradlew --no-daemon publish -PreleaseVersion="$${VERSION}"

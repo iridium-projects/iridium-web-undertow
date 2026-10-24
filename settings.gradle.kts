@@ -12,6 +12,12 @@ pluginManagement {
 
     repositories {
         maven {
+            url = uri("https://nexus.int.yyuh.de/repository/maven-public")
+        }
+        maven {
+            url = uri("https://nexus.int.yyuh.de/repository/maven-snapshots")
+        }
+        maven {
             url = uri("https://maven.iridium4j.io/releases")
         }
         gradlePluginPortal()

@@ -1,0 +1,61 @@
+when:
+  - event: [push, pull_request]
+
+steps:
+  - name: build
+    image: gradle:9.3.1-jdk25
+    commands:
+      - ./gradlew --no-daemon assemble
+
+  - name: test
+    image: gradle:9.3.1-jdk25
+    when:
+      - evaluate: 'SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip tests]")'
+    commands:
+      - ./gradlew --no-daemon test jacocoTestReport
+
+  - name: sonar
+    image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
+    when:
+      - event: push
+        branch: main
+        evaluate: 'SKIP_SONAR != "true" && not (CI_COMMIT_MESSAGE contains "[skip sonar]")'
+    environment:
+      SONAR_TOKEN:
+        from_secret: sonar_token
+      SONAR_HOST_URL: https://sonarqube.int.yyuh.de
+    commands:
+      - sonar-scanner -Dsonar.projectVersion="$${CI_PIPELINE_NUMBER}"
+
+  - name: vuln
+    image: aquasec/trivy:0.76.1
+    when:
+      - evaluate: 'SKIP_VULN != "true" && not (CI_COMMIT_MESSAGE contains "[skip vuln]")'
+    commands:
+      - trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs .git --skip-dirs .gradle --skip-dirs node_modules .
+
+  - name: coverage
+    image: gradle:9.3.1-jdk25
+    when:
+      - event: push
+        branch: main
+        evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
+    commands:
+      - ./gradlew --no-daemon covered
+
+  - name: coverage-push
+    image: alpine/git:latest
+    when:
+      - event: push
+        branch: main
+        evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
+    environment:
+      BOT_TOKEN:
+        from_secret: bot_token
+    commands:
+      - git config user.name "iridium4j"
+      - git config user.email "coverage@iridium4j.io"
+      - git add img/coverage.json
+      - git diff --cached --quiet || git commit -m "Update coverage badge [SKIP CI]"
+      - git remote set-url origin "https://iridium4j:$${BOT_TOKEN}@git.int.yyuh.de/$${CI_REPO}.git"
+      - git push

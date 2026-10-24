@@ -1,0 +1,50 @@
+when:
+  - event: manual
+    evaluate: 'RELEASE_KIND == "release"'
+
+steps:
+  - name: version
+    image: alpine:3.21
+    commands:
+      - test -n "$${RELEASE_VERSION}"
+      - 'case "$${RELEASE_VERSION}" in *-SNAPSHOT) echo "release version must not end with -SNAPSHOT" >&2; exit 1;; esac'
+
+  - name: build
+    image: gradle:9.3.1-jdk25
+    commands:
+      - ./gradlew --no-daemon assemble -PreleaseVersion="$${RELEASE_VERSION}"
+
+  - name: test
+    image: gradle:9.3.1-jdk25
+    when:
+      - evaluate: 'SKIP_TESTS != "true"'
+    commands:
+      - ./gradlew --no-daemon test jacocoTestReport -PreleaseVersion="$${RELEASE_VERSION}"
+
+  - name: sonar
+    image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
+    when:
+      - evaluate: 'SKIP_SONAR != "true"'
+    environment:
+      SONAR_TOKEN:
+        from_secret: sonar_token
+      SONAR_HOST_URL: https://sonarqube.int.yyuh.de
+    commands:
+      - sonar-scanner -Dsonar.projectVersion="$${RELEASE_VERSION}"
+
+  - name: vuln
+    image: aquasec/trivy:0.76.1
+    when:
+      - evaluate: 'SKIP_VULN != "true"'
+    commands:
+      - trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs .git --skip-dirs .gradle --skip-dirs node_modules .
+
+  - name: publish
+    image: gradle:9.3.1-jdk25
+    environment:
+      ORG_GRADLE_PROJECT_nexusUsername:
+        from_secret: nexus_username
+      ORG_GRADLE_PROJECT_nexusPassword:
+        from_secret: nexus_password
+    commands:
+      - ./gradlew --no-daemon publish -PreleaseVersion="$${RELEASE_VERSION}"
