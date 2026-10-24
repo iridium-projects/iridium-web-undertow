@@ -1,5 +1,7 @@
 when:
-  - event: [push, pull_request]
+  - event: manual
+    branch:
+      exclude: [release/*, dev/*]
 
 steps:
   - name: build
@@ -17,15 +19,13 @@ steps:
   - name: sonar
     image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
     when:
-      - event: push
-        branch: main
-        evaluate: 'SKIP_SONAR != "true" && not (CI_COMMIT_MESSAGE contains "[skip sonar]")'
+      - evaluate: 'SKIP_SONAR != "true" && not (CI_COMMIT_MESSAGE contains "[skip sonar]")'
     environment:
       SONAR_TOKEN:
         from_secret: sonar_token
       SONAR_HOST_URL: https://sonarqube.int.yyuh.de
     commands:
-      - sonar-scanner -Dsonar.projectVersion="$${CI_PIPELINE_NUMBER}"
+      - sonar-scanner -Dsonar.projectVersion="$${CI_COMMIT_SHA}"
 
   - name: vuln
     image: aquasec/trivy:0.76.1
@@ -37,18 +37,14 @@ steps:
   - name: coverage
     image: gradle:9.3.1-jdk25
     when:
-      - event: push
-        branch: main
-        evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
+      - evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
     commands:
       - ./gradlew --no-daemon covered
 
   - name: coverage-push
     image: alpine/git:latest
     when:
-      - event: push
-        branch: main
-        evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
+      - evaluate: 'SKIP_COVERAGE != "true" && SKIP_TESTS != "true" && not (CI_COMMIT_MESSAGE contains "[skip coverage]")'
     environment:
       BOT_TOKEN:
         from_secret: bot_token

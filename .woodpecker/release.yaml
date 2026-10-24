@@ -1,25 +1,32 @@
 when:
   - event: manual
-    evaluate: 'RELEASE_KIND == "release"'
+    branch: release/*
 
 steps:
   - name: version
     image: alpine:3.21
     commands:
-      - test -n "$${RELEASE_VERSION}"
-      - 'case "$${RELEASE_VERSION}" in *-SNAPSHOT) echo "release version must not end with -SNAPSHOT" >&2; exit 1;; esac'
+      - 'BRANCH="$${CI_COMMIT_BRANCH}"'
+      - 'case "$BRANCH" in release/*) ;; *) echo "release must run on release/<version>" >&2; exit 1;; esac'
+      - 'VERSION="$${BRANCH#release/}"'
+      - 'test -n "$VERSION"'
+      - 'echo "$VERSION" | grep -Eq "^[0-9]+([.][0-9]+)*(-[0-9A-Za-z.-]+)?$" || { echo "invalid release version: $VERSION" >&2; exit 1; }'
+      - 'case "$VERSION" in *-SNAPSHOT) echo "release version must not be a snapshot" >&2; exit 1;; esac'
+      - 'echo "Releasing $VERSION from $BRANCH"'
 
   - name: build
     image: gradle:9.3.1-jdk25
     commands:
-      - ./gradlew --no-daemon assemble -PreleaseVersion="$${RELEASE_VERSION}"
+      - 'VERSION="$${CI_COMMIT_BRANCH#release/}"'
+      - ./gradlew --no-daemon assemble -PreleaseVersion="$${VERSION}"
 
   - name: test
     image: gradle:9.3.1-jdk25
     when:
       - evaluate: 'SKIP_TESTS != "true"'
     commands:
-      - ./gradlew --no-daemon test jacocoTestReport -PreleaseVersion="$${RELEASE_VERSION}"
+      - 'VERSION="$${CI_COMMIT_BRANCH#release/}"'
+      - ./gradlew --no-daemon test jacocoTestReport -PreleaseVersion="$${VERSION}"
 
   - name: sonar
     image: sonarsource/sonar-scanner-cli:12.3.0.4285_8.1.0
@@ -30,7 +37,8 @@ steps:
         from_secret: sonar_token
       SONAR_HOST_URL: https://sonarqube.int.yyuh.de
     commands:
-      - sonar-scanner -Dsonar.projectVersion="$${RELEASE_VERSION}"
+      - 'VERSION="$${CI_COMMIT_BRANCH#release/}"'
+      - sonar-scanner -Dsonar.projectVersion="$${VERSION}"
 
   - name: vuln
     image: aquasec/trivy:0.76.1
@@ -47,4 +55,5 @@ steps:
       ORG_GRADLE_PROJECT_nexusPassword:
         from_secret: nexus_password
     commands:
-      - ./gradlew --no-daemon publish -PreleaseVersion="$${RELEASE_VERSION}"
+      - 'VERSION="$${CI_COMMIT_BRANCH#release/}"'
+      - ./gradlew --no-daemon publish -PreleaseVersion="$${VERSION}"
