@@ -13,15 +13,10 @@ dependencies {
 }
 
 repositories {
-    maven {
-        url = uri("https://nexus.int.yyuh.de/repository/maven-public")
-    }
-    maven {
-        url = uri("https://nexus.int.yyuh.de/repository/maven-snapshots")
-    }
+    mavenCentral()
 }
 
-extensions.configure<org.gradle.api.publish.PublishingExtension> {
+extensions.configure<PublishingExtension> {
     repositories.clear()
     repositories {
         maven {

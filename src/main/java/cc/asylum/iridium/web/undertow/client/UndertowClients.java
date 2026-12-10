@@ -14,7 +14,6 @@ import io.undertow.protocols.ssl.UndertowXnioSsl;
 import io.undertow.server.DefaultByteBufferPool;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
-import io.undertow.util.Methods;
 import io.undertow.util.Protocols;
 import org.xnio.ChannelListeners;
 import org.xnio.IoFuture;
@@ -160,7 +159,7 @@ public final class UndertowClients {
       final String contentType,
       final byte[] body) {
     final ClientRequest request = new ClientRequest()
-        .setMethod(method(method))
+        .setMethod(HttpString.tryFromString(method))
         .setPath(Strings.blank(path) ? "/" : path)
         .setProtocol(Protocols.HTTP_1_1);
 
@@ -175,18 +174,6 @@ public final class UndertowClients {
     }
 
     return request;
-  }
-
-  private static HttpString method(final String method) {
-    return switch (method) {
-      case "DELETE" -> Methods.DELETE;
-      case "HEAD" -> Methods.HEAD;
-      case "OPTIONS" -> Methods.OPTIONS;
-      case "PATCH" -> Methods.PATCH;
-      case "POST" -> Methods.POST;
-      case "PUT" -> Methods.PUT;
-      default -> Methods.GET;
-    };
   }
 
   private static String host(final URI uri) {
@@ -330,7 +317,7 @@ public final class UndertowClients {
   private static IllegalStateException failure(final String message, final Exception cause) {
     final Throwable unwrapped = cause.getCause() == null ? cause : cause.getCause();
 
-    if (unwrapped instanceof RuntimeException runtime) {
+    if (unwrapped instanceof final RuntimeException runtime) {
       return new IllegalStateException(message, runtime);
     }
 

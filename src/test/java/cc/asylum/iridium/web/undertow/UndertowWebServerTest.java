@@ -2,8 +2,8 @@ package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.bean.BeanPool;
 import cc.asylum.iridium.core.hook.ShutdownHook;
-import cc.asylum.iridium.core.result.Result;
 import cc.asylum.iridium.web.response.Response;
+import cc.asylum.iridium.web.response.ResponseType;
 import cc.asylum.iridium.web.router.Handler;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class UndertowWebServerTest {
@@ -132,13 +132,39 @@ final class UndertowWebServerTest {
   }
 
   @Test
+  void serializationFailureBecomes500() throws Exception {
+    final int port = freePort();
+    final Router router = new Router();
+    router.register("GET", "/xml", request -> Response.ok()
+        .responseType(ResponseType.XML)
+        .body(java.util.Map.of("ok", true)));
+    server = started(port, router);
+
+    final HttpResponse<String> response = send(port, HttpRequest.newBuilder(URI.create(url(port, "/xml"))).GET().build());
+    assertEquals(500, response.statusCode());
+    assertEquals("text/plain; charset=utf-8", response.headers().firstValue("content-type").orElseThrow());
+    assertTrue(response.body().contains("Internal Server Error"));
+  }
+
+  @Test
+  void nullHandlerResponseBecomes500() throws Exception {
+    final int port = freePort();
+    final Router router = new Router();
+    router.register("GET", "/null", request -> null);
+    server = started(port, router);
+
+    final HttpResponse<String> response = send(port, HttpRequest.newBuilder(URI.create(url(port, "/null"))).GET().build());
+    assertEquals(500, response.statusCode());
+    assertTrue(response.body().contains("Internal Server Error"));
+  }
+
+  @Test
   void registerRoutesLoadsRegistrarsAndStopRunsHooks() {
     final AtomicBoolean ran = new AtomicBoolean();
     BeanPool.instance().put("hook", (ShutdownHook) () -> ran.set(true));
     server = new UndertowWebServer();
 
-    final Result<?, ?> registered = server.registerRoutes();
-    assertFalse(registered.isErr());
+    server.registerRoutes();
     server.stop();
     server = null;
     assertTrue(ran.get());
@@ -148,8 +174,7 @@ final class UndertowWebServerTest {
   void startLoadsRoutesWhenNoneAreRegistered() throws Exception {
     final int port = freePort();
     server = new UndertowWebServer();
-    final Result<?, ?> started = server.start(port, "127.0.0.1");
-    assertFalse(started.isErr(), () -> String.valueOf(started.unwrapErr()));
+    server.start(port, "127.0.0.1");
 
     final HttpResponse<String> response = send(port, HttpRequest.newBuilder(URI.create(url(port, "/"))).GET().build());
     assertEquals(404, response.statusCode());
@@ -159,8 +184,7 @@ final class UndertowWebServerTest {
   void startFailsWhenThePortIsTaken() throws Exception {
     try (ServerSocket held = new ServerSocket(0)) {
       server = new UndertowWebServer();
-      final Result<?, ?> started = server.start(held.getLocalPort(), "127.0.0.1");
-      assertTrue(started.isErr());
+      assertThrows(RuntimeException.class, () -> server.start(held.getLocalPort(), "127.0.0.1"));
     }
   }
 
@@ -185,8 +209,7 @@ final class UndertowWebServerTest {
     final Field field = UndertowWebServer.class.getDeclaredField("router");
     field.setAccessible(true);
     field.set(server, router);
-    final Result<?, ?> started = server.start(port, "127.0.0.1");
-    assertFalse(started.isErr(), () -> String.valueOf(started.unwrapErr()));
+    server.start(port, "127.0.0.1");
     return server;
   }
 

@@ -61,7 +61,7 @@ final class UndertowClientsTest {
     assertEqualsText("DELETE /x 0", UndertowClients.exchange(base, "DELETE", "/x", null, null));
     assertEqualsText("OPTIONS /x 0", UndertowClients.exchange(base, "OPTIONS", "/x", " ", null));
     assertArrayEquals(new byte[0], UndertowClients.exchange(base, "HEAD", "/x", null, null));
-    assertEqualsText("GET /x 0", UndertowClients.exchange(base, "TRACE", "/x", null, null));
+    assertEqualsText("TRACE /x 0", UndertowClients.exchange(base, "TRACE", "/x", null, null));
   }
 
   @Test
@@ -98,12 +98,7 @@ final class UndertowClientsTest {
   }
 
   @Test
-  void requestHelpersCoverHostMethodAndBlankPath() throws Exception {
-    final Method method = UndertowClients.class.getDeclaredMethod("method", String.class);
-    method.setAccessible(true);
-    assertEquals("DELETE", method.invoke(null, "DELETE").toString());
-    assertEquals("GET", method.invoke(null, "NOPE").toString());
-
+  void requestHelpersCoverHostAndClose() throws Exception {
     final Method host = UndertowClients.class.getDeclaredMethod("host", URI.class);
     host.setAccessible(true);
     assertEquals("example.test", host.invoke(null, URI.create("http://example.test/a")));
@@ -180,6 +175,7 @@ final class UndertowClientsTest {
         "-storepass", "changeit",
         "-keypass", "changeit",
         "-dname", "CN=localhost",
+        "-ext", "SAN=dns:localhost,ip:127.0.0.1",
         "-validity", "1",
         "-noprompt")
         .redirectErrorStream(true)

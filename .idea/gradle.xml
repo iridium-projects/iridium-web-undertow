@@ -7,6 +7,13 @@
         <compositeConfiguration>
           <compositeBuild compositeDefinitionSource="SCRIPT">
             <builds>
+              <build path="$PROJECT_DIR$/../forgery" name="forgery">
+                <projects>
+                  <project path="$PROJECT_DIR$/../forgery" />
+                  <project path="$PROJECT_DIR$/../forgery/forgery-api" />
+                  <project path="$PROJECT_DIR$/../forgery/forgery-jodist" />
+                </projects>
+              </build>
               <build path="$PROJECT_DIR$/../iridium-conventions" name="iridium-conventions">
                 <projects>
                   <project path="$PROJECT_DIR$/../iridium-conventions" />
@@ -18,7 +25,10 @@
                   <project path="$PROJECT_DIR$/../iridium-framework/iridium-codegen" />
                   <project path="$PROJECT_DIR$/../iridium-framework/iridium-config" />
                   <project path="$PROJECT_DIR$/../iridium-framework/iridium-core" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-event" />
                   <project path="$PROJECT_DIR$/../iridium-framework/iridium-log" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-serialization" />
+                  <project path="$PROJECT_DIR$/../iridium-framework/iridium-validation" />
                   <project path="$PROJECT_DIR$/../iridium-framework/iridium-web" />
                 </projects>
               </build>
@@ -42,13 +52,19 @@
         <option name="gradleJvm" value="#JAVA_HOME" />
         <option name="modules">
           <set>
+            <option value="$PROJECT_DIR$/../forgery" />
+            <option value="$PROJECT_DIR$/../forgery/forgery-api" />
+            <option value="$PROJECT_DIR$/../forgery/forgery-jodist" />
             <option value="$PROJECT_DIR$/../iridium-conventions" />
             <option value="$PROJECT_DIR$/../iridium-framework" />
             <option value="$PROJECT_DIR$/../iridium-framework/buildSrc" />
             <option value="$PROJECT_DIR$/../iridium-framework/iridium-codegen" />
             <option value="$PROJECT_DIR$/../iridium-framework/iridium-config" />
             <option value="$PROJECT_DIR$/../iridium-framework/iridium-core" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-event" />
             <option value="$PROJECT_DIR$/../iridium-framework/iridium-log" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-serialization" />
+            <option value="$PROJECT_DIR$/../iridium-framework/iridium-validation" />
             <option value="$PROJECT_DIR$/../iridium-framework/iridium-web" />
             <option value="$PROJECT_DIR$/../iridium-gradle" />
             <option value="$PROJECT_DIR$/../iridium-gradle/iridium" />

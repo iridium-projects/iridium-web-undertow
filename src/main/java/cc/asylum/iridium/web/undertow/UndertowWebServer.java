@@ -2,7 +2,6 @@ package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.annotation.Internal;
 import cc.asylum.iridium.core.result.Result;
-import cc.asylum.iridium.core.result.Unit;
 import cc.asylum.iridium.web.response.ResponseWriter;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
@@ -10,19 +9,19 @@ import cc.asylum.iridium.web.webserver.WebServer;
 import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.undertow.client.UndertowClients;
 import io.undertow.Undertow;
-import io.undertow.server.HttpHandler;
+import io.undertow.server.BlockingHttpExchange;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.RequestTooBigException;
 import io.undertow.util.HeaderMap;
 import io.undertow.util.HeaderValues;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.bridge.SLF4JBridgeHandler;
+import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -31,10 +30,10 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+@Slf4j
 @Internal
 public final class UndertowWebServer implements WebServer {
 
-  private static final Logger LOG = LoggerFactory.getLogger(UndertowWebServer.class);
   private static final long MAX_ENTITY_SIZE = 1_048_576L;
   private static final ExecutorService VIRTUAL = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -43,48 +42,39 @@ public final class UndertowWebServer implements WebServer {
   private Router router;
 
   @Override
-  public Result<Unit, Exception> start(final int port, final String host) {
-    return Result.of(() -> {
-      if (router == null) {
-        router = Router.load();
-      }
+  public void start(final int port, final String host) {
+    if (router == null) {
+      router = Router.load();
+    }
 
-      SLF4JBridgeHandler.removeHandlersForRootLogger();
-      SLF4JBridgeHandler.install();
+    undertow = Undertow.builder()
+      .addHttpListener(port, host)
+      .setHandler(this::handle)
+      .build();
 
-      undertow = Undertow.builder()
-          .addHttpListener(port, host)
-          .setHandler(this::handle)
-          .build();
+    undertow.start();
 
-      undertow.start();
-
-      LOG.info("Undertow server started on {}:{}", host, port);
-      return Unit.INSTANCE;
-    });
+    log.info("Undertow server started on {}:{}", host, port);
   }
 
   @Override
-  public Result<Unit, Exception> registerRoutes() {
-    return Result.of(() -> {
-      router = Router.load();
-      return Unit.INSTANCE;
-    });
+  public void registerRoutes() {
+    router = Router.load();
   }
 
   @Override
   public byte[] exchange(
-      final String baseUrl,
-      final String method,
-      final String path,
-      final String contentType,
-      final byte[] body) {
+    final String baseUrl,
+    final String method,
+    final String path,
+    final String contentType,
+    final byte[] body) {
     return UndertowClients.exchange(baseUrl, method, path, contentType, body);
   }
 
   @Override
   public void stop() {
-    LOG.info("Stopping Undertow server");
+    log.info("Stopping Undertow server");
     WebServer.super.stop();
 
     if (undertow != null) {
@@ -102,7 +92,7 @@ public final class UndertowWebServer implements WebServer {
 
       invoke(exchange, request);
     } catch (final Exception e) {
-      LOG.error("Unhandled exception while processing {} {}", exchange.getRequestMethod(), exchange.getRequestURI(), e);
+      log.error("Unhandled exception while processing {} {}", exchange.getRequestMethod(), exchange.getRequestURI(), e);
       sendError(exchange);
     }
   }
@@ -113,7 +103,7 @@ public final class UndertowWebServer implements WebServer {
     } catch (final RequestTooBigException tooLarge) {
       sendStatus(exchange, 413, "Payload Too Large");
     } catch (final Exception e) {
-      LOG.error("Unhandled exception while processing {} {}", exchange.getRequestMethod(), exchange.getRequestURI(), e);
+      log.error("Unhandled exception while processing {} {}", exchange.getRequestMethod(), exchange.getRequestURI(), e);
       sendError(exchange);
     }
   }
@@ -123,12 +113,12 @@ public final class UndertowWebServer implements WebServer {
     final boolean body = router != null && router.readsBody(exchange.getRequestMethod().toString(), path);
 
     return new Request(
-        exchange.getRequestMethod().toString(),
-        path,
-        Request.split(path),
-        headers(exchange.getRequestHeaders()),
-        query(exchange),
-        body ? () -> open(exchange) : null);
+      exchange.getRequestMethod().toString(),
+      path,
+      Request.split(path),
+      headers(exchange.getRequestHeaders()),
+      query(exchange),
+      body ? () -> open(exchange) : null);
   }
 
   private static Map<String, Deque<String>> query(final HttpServerExchange exchange) {
@@ -156,18 +146,53 @@ public final class UndertowWebServer implements WebServer {
 
   private static InputStream open(final HttpServerExchange exchange) {
     exchange.setMaxEntitySize(MAX_ENTITY_SIZE);
-    exchange.startBlocking();
+
+    final BlockingHttpExchange previous = exchange.startBlocking();
+    if (previous != null) {
+      close(previous);
+    }
+
     return exchange.getInputStream();
   }
 
+  private static void close(final BlockingHttpExchange exchange) {
+    try {
+      exchange.close();
+    } catch (final IOException e) {
+      log.error("Failed to close the previous blocking exchange", e);
+    }
+  }
+
   private void write(
-      final HttpServerExchange exchange,
-      final Response<?> response) {
+    final HttpServerExchange exchange,
+    final Response<?> response) {
+    if (response == null) {
+      log.error("Handler returned no response for {} {}",
+        exchange.getRequestMethod(), exchange.getRequestURI());
+      sendError(exchange);
+      return;
+    }
+
+    final Result<byte[], Exception> bodyResult = responseWriter.writeBody(response);
+    if (bodyResult.isErr()) {
+      log.error("Unable to serialize response for {} {}",
+        exchange.getRequestMethod(), exchange.getRequestURI(), bodyResult.unwrapErr());
+      sendError(exchange);
+      return;
+    }
+
+    final byte[] body = bodyResult.unwrap();
+
     exchange.setStatusCode(response.status());
     response.headers().forEach((name, value) -> exchange.getResponseHeaders().put(new HttpString(name), value));
-    exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, responseWriter.contentType(response));
 
-    final byte[] body = responseWriter.writeBody(response);
+    final String contentType = responseWriter.contentType(response);
+    if (contentType == null || contentType.isBlank()) {
+      exchange.getResponseHeaders().remove(Headers.CONTENT_TYPE);
+    } else {
+      exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, contentType);
+    }
+
     exchange.getResponseHeaders().put(Headers.CONTENT_LENGTH, body.length);
     exchange.getResponseSender().send(ByteBuffer.wrap(body));
   }
@@ -177,12 +202,19 @@ public final class UndertowWebServer implements WebServer {
   }
 
   private void sendStatus(final HttpServerExchange exchange, final int status, final String message) {
+    if (exchange.isResponseStarted()) {
+      return;
+    }
+
     try {
+      final byte[] body = message.getBytes(StandardCharsets.UTF_8);
+
       exchange.setStatusCode(status);
-      exchange.startBlocking();
-      exchange.getResponseSender().send(message);
+      exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, "text/plain; charset=utf-8");
+      exchange.getResponseHeaders().put(Headers.CONTENT_LENGTH, body.length);
+      exchange.getResponseSender().send(ByteBuffer.wrap(body));
     } catch (final Exception nested) {
-      LOG.error("Failed to send error response", nested);
+      log.error("Failed to send error response", nested);
     }
   }
 }
