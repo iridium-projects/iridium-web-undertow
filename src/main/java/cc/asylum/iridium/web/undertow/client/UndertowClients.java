@@ -35,6 +35,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+/**
+ * Minimal HTTP client helpers built on the Undertow client API.
+ */
 @Internal
 public final class UndertowClients {
 
@@ -64,6 +67,18 @@ public final class UndertowClients {
   private UndertowClients() {
   }
 
+  /**
+   * Sends an HTTP request and returns the response body.
+   *
+   * @param baseUrl the base URL of the target server
+   * @param method the HTTP method
+   * @param path the request path
+   * @param contentType the request content type, or {@code null}
+   * @param body the request body, or {@code null}
+   * @return the response body
+   * @throws IllegalStateException if the request fails, times out or returns
+   *     a status of 400 or above
+   */
   public static byte[] exchange(
       final String baseUrl,
       final String method,

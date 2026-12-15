@@ -30,6 +30,9 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * {@link WebServer} implementation backed by an embedded Undertow server.
+ */
 @Slf4j
 @Internal
 public final class UndertowWebServer implements WebServer {
@@ -41,6 +44,12 @@ public final class UndertowWebServer implements WebServer {
   private Undertow undertow;
   private Router router;
 
+  /**
+   * Starts the Undertow server on the given host and port.
+   *
+   * @param port the port to listen on
+   * @param host the host to bind to
+   */
   @Override
   public void start(final int port, final String host) {
     if (router == null) {
@@ -57,11 +66,24 @@ public final class UndertowWebServer implements WebServer {
     log.info("Undertow server started on {}:{}", host, port);
   }
 
+  /**
+   * Reloads the router from the classpath.
+   */
   @Override
   public void registerRoutes() {
     router = Router.load();
   }
 
+  /**
+   * Sends a request to a remote Iridium server.
+   *
+   * @param baseUrl the base URL of the target server
+   * @param method the HTTP method
+   * @param path the request path
+   * @param contentType the request content type, or {@code null}
+   * @param body the request body, or {@code null}
+   * @return the response body
+   */
   @Override
   public byte[] exchange(
     final String baseUrl,
@@ -72,6 +94,9 @@ public final class UndertowWebServer implements WebServer {
     return UndertowClients.exchange(baseUrl, method, path, contentType, body);
   }
 
+  /**
+   * Stops the Undertow server.
+   */
   @Override
   public void stop() {
     log.info("Stopping Undertow server");
