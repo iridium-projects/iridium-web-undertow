@@ -1,7 +1,9 @@
 package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.bean.BeanPool;
-import cc.asylum.iridium.core.hook.ShutdownHook;
+import cc.asylum.iridium.event.EventBus;
+import cc.asylum.iridium.event.EventDefinition;
+import cc.asylum.iridium.event.ShutdownEvent;
 import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.response.ResponseType;
 import cc.asylum.iridium.web.router.Handler;
@@ -159,9 +161,11 @@ final class UndertowWebServerTest {
   }
 
   @Test
-  void registerRoutesLoadsRegistrarsAndStopRunsHooks() {
+  void registerRoutesLoadsRegistrarsAndStopPublishesShutdownEvent() {
     final AtomicBoolean ran = new AtomicBoolean();
-    BeanPool.instance().put("hook", (ShutdownHook) () -> ran.set(true));
+    final EventBus bus = new EventBus(64, 1);
+    bus.register(EventDefinition.of(0, ShutdownEvent.class, event -> ran.set(true)));
+    BeanPool.instance().put("eventBus", bus);
     server = new UndertowWebServer();
 
     server.registerRoutes();
