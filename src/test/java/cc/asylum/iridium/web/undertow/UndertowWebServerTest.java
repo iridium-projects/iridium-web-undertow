@@ -9,6 +9,7 @@ import cc.asylum.iridium.web.response.ResponseType;
 import cc.asylum.iridium.web.router.Handler;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
+import cc.asylum.iridium.web.undertow.config.WebServerConfig;
 import cc.asylum.iridium.web.webserver.WebRegistrar;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +78,53 @@ final class UndertowWebServerTest {
   }
 
   @Test
-  void controllerRunsOffTheIoThread() throws Exception {
+  void bodyControllerRunsOffTheIoThread() throws Exception {
+    final int port = freePort();
+    final AtomicReference<Boolean> virtual = new AtomicReference<>();
+    final Router router = new Router();
+    router.register("POST", "/thread", reading(request -> {
+      virtual.set(Thread.currentThread().isVirtual());
+      return Response.ok("ok");
+    }));
+    server = started(port, router);
+
+    final HttpResponse<String> response = send(
+        port,
+        HttpRequest.newBuilder(URI.create(url(port, "/thread")))
+            .POST(HttpRequest.BodyPublishers.ofString("body"))
+            .build());
+    assertEquals(200, response.statusCode());
+    assertEquals(Boolean.TRUE, virtual.get());
+  }
+
+  @Test
+  void blockingHandlersRunOffTheIoThread() throws Exception {
+    final int port = freePort();
+    final AtomicReference<Boolean> virtual = new AtomicReference<>();
+    final Router router = new Router();
+    router.register("GET", "/blocking", new Handler() {
+      @Override
+      public Response<?> handle(final Request request) {
+        virtual.set(Thread.currentThread().isVirtual());
+        return Response.ok("ok");
+      }
+
+      @Override
+      public boolean blocking() {
+        return true;
+      }
+    });
+    server = started(port, router, new WebServerConfig(false));
+
+    final HttpResponse<String> response = send(
+        port,
+        HttpRequest.newBuilder(URI.create(url(port, "/blocking"))).GET().build());
+    assertEquals(200, response.statusCode());
+    assertEquals(Boolean.TRUE, virtual.get());
+  }
+
+  @Test
+  void offloadAllDispatchesNonBodyHandlersToVirtualThreads() throws Exception {
     final int port = freePort();
     final AtomicReference<Boolean> virtual = new AtomicReference<>();
     final Router router = new Router();
@@ -85,9 +132,11 @@ final class UndertowWebServerTest {
       virtual.set(Thread.currentThread().isVirtual());
       return Response.ok("ok");
     });
-    server = started(port, router);
+    server = started(port, router, new WebServerConfig(true));
 
-    final HttpResponse<String> response = send(port, HttpRequest.newBuilder(URI.create(url(port, "/thread"))).GET().build());
+    final HttpResponse<String> response = send(
+        port,
+        HttpRequest.newBuilder(URI.create(url(port, "/thread"))).GET().build());
     assertEquals(200, response.statusCode());
     assertEquals(Boolean.TRUE, virtual.get());
   }
@@ -209,7 +258,14 @@ final class UndertowWebServerTest {
   }
 
   private static UndertowWebServer started(final int port, final Router router) throws Exception {
-    final UndertowWebServer server = new UndertowWebServer();
+    return started(port, router, new WebServerConfig(false));
+  }
+
+  private static UndertowWebServer started(
+      final int port,
+      final Router router,
+      final WebServerConfig config) throws Exception {
+    final UndertowWebServer server = new UndertowWebServer(config);
     final Field field = UndertowWebServer.class.getDeclaredField("router");
     field.setAccessible(true);
     field.set(server, router);

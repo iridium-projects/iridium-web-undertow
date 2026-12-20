@@ -48,18 +48,18 @@ public final class UndertowClients {
   private static final UndertowClient CLIENT = UndertowClient.getInstance();
 
   private static final ByteBufferPool BUFFERS = new DefaultByteBufferPool(
-      true,
-      BUFFER_SIZE,
-      -1,
-      4);
+    true,
+    BUFFER_SIZE,
+    -1,
+    4);
 
   private static final OptionMap OPTIONS = OptionMap.builder()
-      .set(Options.WORKER_IO_THREADS, 2)
-      .set(Options.TCP_NODELAY, true)
-      .set(Options.KEEP_ALIVE, true)
-      .set(Options.READ_TIMEOUT, (int) TIMEOUT_SECONDS * 1000)
-      .set(Options.WRITE_TIMEOUT, (int) TIMEOUT_SECONDS * 1000)
-      .getMap();
+    .set(Options.WORKER_IO_THREADS, 2)
+    .set(Options.TCP_NODELAY, true)
+    .set(Options.KEEP_ALIVE, true)
+    .set(Options.READ_TIMEOUT, (int) TIMEOUT_SECONDS * 1000)
+    .set(Options.WRITE_TIMEOUT, (int) TIMEOUT_SECONDS * 1000)
+    .getMap();
 
   private static volatile XnioWorker worker;
   private static volatile UndertowXnioSsl ssl;
@@ -70,21 +70,22 @@ public final class UndertowClients {
   /**
    * Sends an HTTP request and returns the response body.
    *
-   * @param baseUrl the base URL of the target server
-   * @param method the HTTP method
-   * @param path the request path
+   * @param baseUrl     the base URL of the target server
+   * @param method      the HTTP method
+   * @param path        the request path
    * @param contentType the request content type, or {@code null}
-   * @param body the request body, or {@code null}
+   * @param body        the request body, or {@code null}
    * @return the response body
    * @throws IllegalStateException if the request fails, times out or returns
-   *     a status of 400 or above
+   *                               a status of 400 or above
    */
   public static byte[] exchange(
-      final String baseUrl,
-      final String method,
-      final String path,
-      final String contentType,
-      final byte[] body) {
+    final String baseUrl,
+    final String method,
+    final String path,
+    final String contentType,
+    final byte[] body
+  ) {
     final URI uri = URI.create(baseUrl);
     final ClientConnection connection = connect(uri);
 
@@ -98,8 +99,8 @@ public final class UndertowClients {
   private static ClientConnection connect(final URI uri) {
     try {
       final IoFuture<ClientConnection> connecting = "https".equalsIgnoreCase(uri.getScheme())
-          ? CLIENT.connect(uri, worker(), ssl(), BUFFERS, OPTIONS)
-          : CLIENT.connect(uri, worker(), BUFFERS, OPTIONS);
+        ? CLIENT.connect(uri, worker(), ssl(), BUFFERS, OPTIONS)
+        : CLIENT.connect(uri, worker(), BUFFERS, OPTIONS);
 
       if (connecting.awaitInterruptibly(TIMEOUT_SECONDS, TimeUnit.SECONDS) != IoFuture.Status.DONE) {
         connecting.cancel();
@@ -113,12 +114,13 @@ public final class UndertowClients {
   }
 
   private static byte[] send(
-      final ClientConnection connection,
-      final URI uri,
-      final String method,
-      final String path,
-      final String contentType,
-      final byte[] body) {
+    final ClientConnection connection,
+    final URI uri,
+    final String method,
+    final String path,
+    final String contentType,
+    final byte[] body
+  ) {
     final CompletableFuture<byte[]> result = new CompletableFuture<>();
     final ByteBuffer payload = body == null || body.length == 0 ? null : ByteBuffer.wrap(body);
 
@@ -168,15 +170,16 @@ public final class UndertowClients {
   }
 
   private static ClientRequest request(
-      final URI uri,
-      final String method,
-      final String path,
-      final String contentType,
-      final byte[] body) {
+    final URI uri,
+    final String method,
+    final String path,
+    final String contentType,
+    final byte[] body
+  ) {
     final ClientRequest request = new ClientRequest()
-        .setMethod(HttpString.tryFromString(method))
-        .setPath(Strings.blank(path) ? "/" : path)
-        .setProtocol(Protocols.HTTP_1_1);
+      .setMethod(HttpString.tryFromString(method))
+      .setPath(Strings.blank(path) ? "/" : path)
+      .setProtocol(Protocols.HTTP_1_1);
 
     request.getRequestHeaders().put(Headers.HOST, host(uri));
     request.getRequestHeaders().put(Headers.CONNECTION, "close");
@@ -273,18 +276,18 @@ public final class UndertowClients {
   }
 
   private static void finish(
-      final ClientResponse response,
-      final byte[] body,
-      final CompletableFuture<byte[]> result) {
+    final ClientResponse response,
+    final byte[] body,
+    final CompletableFuture<byte[]> result) {
     final int status = response.getResponseCode();
 
     if (status >= 400) {
       final String detail = Strings.utf8(body);
       final var message = new StringBuilder()
-          .append(status)
-          .append(" ")
-          .append(response.getStatus())
-          .append(detail == null ? "" : ": " + detail);
+        .append(status)
+        .append(" ")
+        .append(response.getStatus())
+        .append(detail == null ? "" : ": " + detail);
 
       result.completeExceptionally(new IllegalStateException(message.toString()));
       return;
@@ -294,9 +297,9 @@ public final class UndertowClients {
   }
 
   private static void write(
-      final StreamSinkChannel channel,
-      final ByteBuffer buffer,
-      final CompletableFuture<byte[]> result) {
+    final StreamSinkChannel channel,
+    final ByteBuffer buffer,
+    final CompletableFuture<byte[]> result) {
     try {
       while (buffer.hasRemaining()) {
         if (channel.write(buffer) == 0) {
@@ -309,8 +312,8 @@ public final class UndertowClients {
       channel.shutdownWrites();
       if (!channel.flush()) {
         channel.getWriteSetter().set(ChannelListeners.flushingChannelListener(
-            ignored -> channel.getWriteSetter().set(null),
-            ChannelListeners.closingChannelExceptionHandler()));
+          ignored -> channel.getWriteSetter().set(null),
+          ChannelListeners.closingChannelExceptionHandler()));
 
         channel.resumeWrites();
         return;

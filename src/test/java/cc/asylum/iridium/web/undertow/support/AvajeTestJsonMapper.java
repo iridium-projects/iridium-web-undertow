@@ -27,4 +27,12 @@ public final class AvajeTestJsonMapper implements JsonMapper {
   ) {
     return Result.of(() -> type.wrap(jsonb.type(type.type()).fromJson(content)));
   }
+
+  @Override
+  public <T> Result<SerializationTarget<T>, Exception> deserializeBytes(
+      final byte[] content,
+      final SerializationType<T> type
+  ) {
+    return Result.of(() -> type.wrap(jsonb.type(type.type()).fromJson(content)));
+  }
 }
