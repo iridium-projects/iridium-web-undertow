@@ -123,7 +123,6 @@ public final class UndertowWebServer implements WebServer {
   @Override
   public void stop() {
     log.info("Stopping Undertow server");
-    WebServer.super.stop();
 
     if (undertow != null) {
       undertow.stop();

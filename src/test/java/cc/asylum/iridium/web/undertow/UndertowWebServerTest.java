@@ -1,9 +1,6 @@
 package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.bean.BeanPool;
-import cc.asylum.iridium.event.EventBus;
-import cc.asylum.iridium.event.EventDefinition;
-import cc.asylum.iridium.event.ShutdownEvent;
 import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.response.ResponseType;
 import cc.asylum.iridium.web.router.Handler;
@@ -22,7 +19,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -210,17 +206,12 @@ final class UndertowWebServerTest {
   }
 
   @Test
-  void registerRoutesLoadsRegistrarsAndStopPublishesShutdownEvent() {
-    final AtomicBoolean ran = new AtomicBoolean();
-    final EventBus bus = new EventBus(64, 1);
-    bus.register(EventDefinition.of(0, ShutdownEvent.class, event -> ran.set(true)));
-    BeanPool.instance().put("eventBus", bus);
+  void registerRoutesLoadsRegistrarsAndStopSucceeds() {
     server = new UndertowWebServer();
 
     server.registerRoutes();
     server.stop();
     server = null;
-    assertTrue(ran.get());
   }
 
   @Test
