@@ -2,6 +2,7 @@ package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.annotation.Internal;
 import cc.asylum.iridium.core.result.Result;
+import cc.asylum.iridium.core.util.StringUtils;
 import cc.asylum.iridium.web.response.ResponseWriter;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
@@ -21,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -245,7 +245,7 @@ public final class UndertowWebServer implements WebServer {
       exchange.getResponseHeaders().put(this.responseHeaderName(name), value));
 
     final String contentType = responseWriter.contentType(response);
-    if (contentType == null || contentType.isBlank()) {
+    if (StringUtils.blank(contentType)) {
       exchange.getResponseHeaders().remove(Headers.CONTENT_TYPE);
     } else {
       exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, contentType);
@@ -278,7 +278,7 @@ public final class UndertowWebServer implements WebServer {
     }
 
     try {
-      final byte[] body = message.getBytes(StandardCharsets.UTF_8);
+      final byte[] body = StringUtils.utf8(message);
 
       exchange.setStatusCode(status);
       exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, "text/plain; charset=utf-8");

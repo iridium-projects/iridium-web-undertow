@@ -1,7 +1,7 @@
 package cc.asylum.iridium.web.undertow.client;
 
 import cc.asylum.iridium.core.annotation.Internal;
-import cc.asylum.iridium.core.util.Strings;
+import cc.asylum.iridium.core.util.StringUtils;
 import io.undertow.client.ClientCallback;
 import io.undertow.client.ClientConnection;
 import io.undertow.client.ClientExchange;
@@ -178,12 +178,12 @@ public final class UndertowClients {
   ) {
     final ClientRequest request = new ClientRequest()
       .setMethod(HttpString.tryFromString(method))
-      .setPath(Strings.blank(path) ? "/" : path)
+      .setPath(StringUtils.blank(path) ? "/" : path)
       .setProtocol(Protocols.HTTP_1_1);
 
     request.getRequestHeaders().put(Headers.HOST, host(uri));
     request.getRequestHeaders().put(Headers.CONNECTION, "close");
-    if (!Strings.blank(contentType)) {
+    if (!StringUtils.blank(contentType)) {
       request.getRequestHeaders().put(Headers.CONTENT_TYPE, contentType);
     }
 
@@ -282,7 +282,7 @@ public final class UndertowClients {
     final int status = response.getResponseCode();
 
     if (status >= 400) {
-      final String detail = Strings.utf8(body);
+      final String detail = StringUtils.utf8(body);
       final var message = new StringBuilder()
         .append(status)
         .append(" ")
