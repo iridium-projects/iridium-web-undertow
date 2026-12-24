@@ -1,15 +1,16 @@
 package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.annotation.Internal;
+import cc.asylum.iridium.core.component.Component;
 import cc.asylum.iridium.core.result.Result;
 import cc.asylum.iridium.core.util.StringUtils;
+import cc.asylum.iridium.web.config.WebServerConfig;
+import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.response.ResponseWriter;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
-import cc.asylum.iridium.web.webserver.WebServer;
-import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.undertow.client.UndertowClients;
-import cc.asylum.iridium.web.undertow.config.WebServerConfig;
+import cc.asylum.iridium.web.webserver.WebServer;
 import io.undertow.Undertow;
 import io.undertow.server.BlockingHttpExchange;
 import io.undertow.server.DefaultByteBufferPool;
@@ -17,6 +18,7 @@ import io.undertow.server.HttpServerExchange;
 import io.undertow.server.RequestTooBigException;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -35,6 +37,7 @@ import java.util.concurrent.Executors;
  */
 @Slf4j
 @Internal
+@Component
 public final class UndertowWebServer implements WebServer {
 
   private static final long MAX_ENTITY_SIZE = 1_048_576L;
@@ -47,23 +50,12 @@ public final class UndertowWebServer implements WebServer {
   private Router router;
 
   /**
-   * Creates a server with the default configuration.
-   */
-  public UndertowWebServer() {
-    this(false);
-  }
-
-  /**
    * Creates a server with the given configuration.
    *
-   * @param config the bound Undertow server configuration
+   * @param config the bound web server configuration
    */
-  public UndertowWebServer(final WebServerConfig config) {
-    this(config != null && config.offloadAll());
-  }
-
-  private UndertowWebServer(final boolean offloadAll) {
-    this.offloadAll = offloadAll;
+  public UndertowWebServer(final @NonNull WebServerConfig config) {
+    this.offloadAll = config.offloadAll();
   }
 
   /**

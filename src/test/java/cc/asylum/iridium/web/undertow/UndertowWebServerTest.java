@@ -1,13 +1,14 @@
 package cc.asylum.iridium.web.undertow;
 
 import cc.asylum.iridium.core.bean.BeanPool;
+import cc.asylum.iridium.web.config.WebServerConfig;
 import cc.asylum.iridium.web.response.Response;
 import cc.asylum.iridium.web.response.ResponseType;
 import cc.asylum.iridium.web.router.Handler;
 import cc.asylum.iridium.web.router.Request;
 import cc.asylum.iridium.web.router.Router;
-import cc.asylum.iridium.web.undertow.config.WebServerConfig;
 import cc.asylum.iridium.web.webserver.WebRegistrar;
+import cc.asylum.iridium.web.webserver.WebServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -110,7 +112,7 @@ final class UndertowWebServerTest {
         return true;
       }
     });
-    server = started(port, router, new WebServerConfig(false));
+    server = started(port, router, WebServerConfig.defaults());
 
     final HttpResponse<String> response = send(
         port,
@@ -128,7 +130,7 @@ final class UndertowWebServerTest {
       virtual.set(Thread.currentThread().isVirtual());
       return Response.ok("ok");
     });
-    server = started(port, router, new WebServerConfig(true));
+    server = started(port, router, new WebServerConfig("0.0.0.0", 8080, true));
 
     final HttpResponse<String> response = send(
         port,
@@ -207,7 +209,7 @@ final class UndertowWebServerTest {
 
   @Test
   void registerRoutesLoadsRegistrarsAndStopSucceeds() {
-    server = new UndertowWebServer();
+    server = new UndertowWebServer(WebServerConfig.defaults());
 
     server.registerRoutes();
     server.stop();
@@ -217,7 +219,7 @@ final class UndertowWebServerTest {
   @Test
   void startLoadsRoutesWhenNoneAreRegistered() throws Exception {
     final int port = freePort();
-    server = new UndertowWebServer();
+    server = new UndertowWebServer(WebServerConfig.defaults());
     server.start(port, "127.0.0.1");
 
     final HttpResponse<String> response = send(port, HttpRequest.newBuilder(URI.create(url(port, "/"))).GET().build());
@@ -227,7 +229,7 @@ final class UndertowWebServerTest {
   @Test
   void startFailsWhenThePortIsTaken() throws Exception {
     try (ServerSocket held = new ServerSocket(0)) {
-      server = new UndertowWebServer();
+      server = new UndertowWebServer(WebServerConfig.defaults());
       assertThrows(RuntimeException.class, () -> server.start(held.getLocalPort(), "127.0.0.1"));
     }
   }
@@ -248,8 +250,20 @@ final class UndertowWebServerTest {
     assertEquals(1, router.getRoutes().size());
   }
 
+  @Test
+  void discoversWebServerAndConfigViaBeanPool() {
+    BeanPool.initialize();
+    try {
+      assertTrue(BeanPool.instance().find(WebServerConfig.class).isPresent());
+      assertInstanceOf(UndertowWebServer.class, WebServer.find().orElseThrow());
+      assertInstanceOf(UndertowWebServer.class, WebServer.load());
+    } finally {
+      BeanPool.instance().clear();
+    }
+  }
+
   private static UndertowWebServer started(final int port, final Router router) throws Exception {
-    return started(port, router, new WebServerConfig(false));
+    return started(port, router, WebServerConfig.defaults());
   }
 
   private static UndertowWebServer started(
