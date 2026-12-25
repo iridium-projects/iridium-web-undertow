@@ -1,7 +1,7 @@
-package cc.asylum.iridium.web.undertow.client;
+package io.iridium4j.web.undertow.client;
 
-import cc.asylum.iridium.core.annotation.Internal;
-import cc.asylum.iridium.core.util.StringUtils;
+import io.iridium4j.core.annotation.Internal;
+import io.iridium4j.core.util.StringUtils;
 import io.undertow.client.ClientCallback;
 import io.undertow.client.ClientConnection;
 import io.undertow.client.ClientExchange;

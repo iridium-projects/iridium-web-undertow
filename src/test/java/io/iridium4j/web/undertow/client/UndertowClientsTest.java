@@ -1,4 +1,4 @@
-package cc.asylum.iridium.web.undertow.client;
+package io.iridium4j.web.undertow.client;
 
 import io.undertow.Undertow;
 import io.undertow.server.handlers.BlockingHandler;

@@ -8,5 +8,5 @@ slf4j-jul = { module = "org.slf4j:jul-to-slf4j", version.ref = "slf4j" }
 undertow-core = { module = "io.undertow:undertow-core", version.ref = "undertow" }
 
 [plugins]
-iridium-component = { id = "iridium.component", version.ref = "iridium-gradle" }
+iridium-component = { id = "io.iridium4j.component", version.ref = "iridium-gradle" }
 iridium-test = { id = "iridium.test" }

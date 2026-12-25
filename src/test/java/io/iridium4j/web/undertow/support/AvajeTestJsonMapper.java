@@ -1,9 +1,9 @@
-package cc.asylum.iridium.web.undertow.support;
+package io.iridium4j.web.undertow.support;
 
-import cc.asylum.iridium.core.result.Result;
-import cc.asylum.iridium.serialization.SerializationTarget;
-import cc.asylum.iridium.serialization.SerializationType;
-import cc.asylum.iridium.serialization.json.JsonMapper;
+import io.iridium4j.core.result.Result;
+import io.iridium4j.serialization.SerializationTarget;
+import io.iridium4j.serialization.SerializationType;
+import io.iridium4j.serialization.json.JsonMapper;
 import io.avaje.jsonb.Jsonb;
 
 public final class AvajeTestJsonMapper implements JsonMapper {
